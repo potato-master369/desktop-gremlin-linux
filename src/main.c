@@ -5,9 +5,13 @@
 #include <sys/types.h>
 static int requested_monitor = 0;
 #include <cairo.h>
+#ifndef DEGRLI_NO_WAYLAND
 #include <gdk/wayland/gdkwayland.h>
+#endif
 #include <gtk/gtk.h>
+#ifndef DEGRLI_NO_WAYLAND
 #include <gtk4-layer-shell.h>
+#endif
 #include <signal.h>
 #include <stdarg.h>
 #include <stdint.h>
@@ -786,6 +790,7 @@ static void activate(GtkApplication *app, gpointer user_data) {
 
   gtk_window_present(GTK_WINDOW(w));
 
+#ifndef DEGRLI_NO_WAYLAND
   // Make it stay on top (Wayland)
   if (GDK_IS_WAYLAND_DISPLAY(gdk_display_get_default())) {
     gtk_layer_init_for_window(w); // dont forget to init
@@ -793,8 +798,12 @@ static void activate(GtkApplication *app, gpointer user_data) {
     gtk_layer_set_keyboard_mode(w, GTK_LAYER_SHELL_KEYBOARD_MODE_ON_DEMAND);
   }
   // Make it stay on top (X11)
+#endif
 #ifndef DEGRLI_NO_X11
-  else if (GDK_IS_X11_DISPLAY(gdk_display_get_default())) {
+#ifndef DEGRLI_NO_WAYLAND
+  else
+#endif
+if (GDK_IS_X11_DISPLAY(gdk_display_get_default())) {
     GtkNative *native = gtk_widget_get_native(GTK_WIDGET(w));
     if (!native) {
       trace_log(
@@ -842,7 +851,7 @@ static void activate(GtkApplication *app, gpointer user_data) {
 
     XFlush(xd);
   }
-#endif
+#endif 
 skiptop:
 
   // Fixed container - is ok because we arent using text

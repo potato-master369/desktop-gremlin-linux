@@ -44,6 +44,8 @@
 #define DEGRLI_PKG_PSTUB_PATH "/usr/local/bin/degrli_options_pstub"
 // uncomment to disable X11
 // #define DEGRLI_NO_X11
+// uncomment to disable wayland
+// #define DEGRLI_NO_WAYLAND
 // uncomment to disable the Emote1 demo.
 #define DEGRLI_NO_ANIM_DEMO
 #endif
