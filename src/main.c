@@ -303,8 +303,8 @@ static void hide_food() {
   }
 }
 
-double diag_accu_x = 0;
-double diag_accu_y = 0;
+static double diag_accu_x = 0;
+static double diag_accu_y = 0;
 static void move_diagonally(double dx, double dy, double distance,
                             double step) {
   if (distance <= 0.0)
@@ -342,6 +342,66 @@ static void move_diagonally(double dx, double dy, double distance,
   }
   degrli_mov(dx_r, dy_r);
 }
+
+#define DEGRLI_STR_THRESHOLD 5
+static double straight_accu_x = 0;
+static double straight_accu_y = 0;
+static _Bool straight_mov_h_first = true;
+
+static void move_straight_only(double dx, double dy, double distance,
+                               double step) {
+  if (distance <= 0.0)
+    return;
+
+  _Bool move_horizontal = false;
+  _Bool move_vertical = false;
+
+  double norm_x = (dx / distance) * step;
+  double norm_y = (dy / distance) * step;
+
+  straight_accu_x += norm_x;
+  straight_accu_y += norm_y;
+
+  int dx_r = (int)straight_accu_x;
+  int dy_r = (int)straight_accu_y;
+
+  int abs_dx = abs(dx_r);
+  int abs_dy = abs(dy_r);
+
+  if (abs_dx < DEGRLI_STR_THRESHOLD) {
+    move_vertical = true;
+  } else if (abs_dy < DEGRLI_STR_THRESHOLD) {
+    move_horizontal = true;
+  } else {
+    if (straight_mov_h_first)
+      move_horizontal = true;
+    else
+      move_vertical = true;
+
+    if (move_horizontal && abs_dx < step * 2)
+      straight_mov_h_first = false;
+    else if (move_vertical && abs_dy < step * 2)
+      straight_mov_h_first = true;
+  }
+
+  if (move_horizontal && abs_dx > 0) {
+    straight_accu_x -= dx_r;
+    if (dx_r < 0)
+      anim_trigger_run_left();
+    else
+      anim_trigger_run_right();
+    degrli_mov(dx_r, 0);
+  }
+
+  else if (move_vertical && abs_dy > 0) {
+    straight_accu_y -= dy_r;
+    if (dy_r < 0)
+      anim_trigger_run_up();
+    else
+      anim_trigger_run_down();
+    degrli_mov(0, dy_r);
+  }
+}
 static gboolean food_tick(gpointer user_data) {
 
   if (!food_enabled) {
@@ -366,6 +426,7 @@ static gboolean food_tick(gpointer user_data) {
             local_config_main->max_acceleration);
   if (local_config_main->straight_line) {
     // FIXME: unimplemented void!
+    move_straight_only(dx, dy, distance, step);
   } else {
     move_diagonally(dx, dy, distance, step);
   }
@@ -686,7 +747,8 @@ static gboolean schedule_random_event(gpointer user_data) {
 
 static void main_on_widget_realize(GtkWidget *w, gpointer user_data) {
   trace_log(TRACE, " [  main  ] setting input region\n");
-  degrli_move_input_region(1, sprite_x, sprite_y, gtk_widget_get_width(sprite), gtk_widget_get_height(sprite));
+  degrli_move_input_region(1, sprite_x, sprite_y, gtk_widget_get_width(sprite),
+                           gtk_widget_get_height(sprite));
   gtk_fixed_move(GTK_FIXED(fcontainer), sprite, sprite_x, sprite_y);
 }
 // This function runs when program is started.
