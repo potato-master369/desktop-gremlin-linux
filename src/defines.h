@@ -26,7 +26,7 @@
 #define DEGRLI_LOCALCONFPREFIX "~/.config/desktop-gremlin-linux/"
 #define DEGRLI_ASSET_DIR       "/usr/share/desktop-gremlin-linux/"
 // This is separate from the version string, and is only checked by the installer.
-#define DEGRLI_CHECKOUT_VERSION "v4.1.0"
+#define DEGRLI_CHECKOUT_VERSION "v4.2.0"
 #define DEGRLI_DEBUG 0
 #define DEGRLI_RELEASE 1
 // switching to DEGRLI_DEBUG doesnt do much anymore, since the release version of 4.0.0
@@ -37,7 +37,8 @@
 // #define DEGRLI_DEBUG_HIGH
 
 // Options stuff
-#define DEGRLI_VER_STRING "desktop-gremlin-linux by potato-master369\nVersion 4.1.0 (can download stuff now i guess)"
+#define DEGRLI_VER_STRING "desktop-gremlin-linux by potato-master369\nVersion 4.2.0 (Who even uses NetBSD?)"
+#define DEGRLI_VER_DESC   "v4.2.0\n - Add NetBSD support\nsome bug fixes and proper X11 handling (plus layer-shell stuff)"
 // Path for DLPM world file
 #define DEGRLI_PKG_WORLD_PATH "/usr/share/desktop-gremlin-linux/dlpm/world"
 // Absolute oath to our pkexec stub

@@ -152,6 +152,10 @@ make-meme:
 	glib-compile-resources src/options/app.gresource.xml --target=src/options/meme.c --generate-source
 	glib-compile-resources src/options/app.gresource.xml --target=src/options/meme.h --generate-header
 
+make-banner:
+	glib-compile-resources src/installer/app.gresource.xml --target=src/installer/banner.c --generate-source
+	glib-compile-resources src/installer/app.gresource.xml --target=src/installer/banner.h --generate-header
+
 uninstall:
 	rm -f $(DESTDIR)$(PREFIX)/bin/degrli
 	rm -f $(DESTDIR)$(PREFIX)/bin/degrli_options

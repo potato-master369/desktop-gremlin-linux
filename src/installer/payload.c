@@ -10,11 +10,13 @@
 #include <sys/types.h>
 #include <sys/wait.h>
 
+static char *_checkout_ver__ = NULL;
+
 int depcheck(int id) {
   int result;
   switch (id) {
   case DEP_GCC:
-    result = system("which gcc >/dev/null 2>&1");
+    result = system("which cc >/dev/null 2>&1");
     if (result == 0)
       return 0;
     else
@@ -33,6 +35,12 @@ int depcheck(int id) {
       return 1;
   case DEP_GTK4_LAYERSHELL:
     result = system("pkg-config --exists gtk4-layer-shell-0 >/dev/null 2>&1");
+    if (result == 0)
+      return 0;
+    else
+      return 1;
+  case DEP_X11:
+    result = system("pkg-config --exists x11 >/dev/null 2>&1");
     if (result == 0)
       return 0;
     else
@@ -59,16 +67,21 @@ int clonegit(void) {
   if (result != 0) {
     return result;
   }
+  return 0;
+}
 
+void set_cvr(char *s) {
+  _checkout_ver__ = s;
 }
 
 int cd_src(void) {
   char checkout_cmd[512];
   const char *src_dir = "/tmp/degrli-src";
 
+  trace_log(INFO, "checking out version \"%s\"\n", _checkout_ver__ == NULL ? DEGRLI_CHECKOUT_VERSION : _checkout_ver__);
   snprintf(checkout_cmd, sizeof(checkout_cmd),
            "git checkout %s >/dev/null 2>&1",
-           DEGRLI_CHECKOUT_VERSION);
+           _checkout_ver__ == NULL ? DEGRLI_CHECKOUT_VERSION : _checkout_ver__);
   
   int result = chdir(src_dir);
   if (result != 0) {
@@ -94,7 +107,6 @@ int install_src(void) {
   }
 
   if (pid == 0) {
-    // --- Child Process ---
     // Explicitly change to source directory before running make
     char *args[] = {"pkexec", "sh", "-c", "cd /tmp/degrli-src && make install", NULL};
 
@@ -105,7 +117,6 @@ int install_src(void) {
     trace_log(ERROR, "Failed to execute pkexec: %s\n", strerror(errno));
     exit(EXIT_FAILURE);
   } else {
-    // --- Parent Process ---
     int status;
 
     // Wait for the child process (pkexec) to finish

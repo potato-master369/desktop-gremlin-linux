@@ -637,8 +637,7 @@ static void activate(GtkApplication *app, gpointer user_data) {
   gtk_box_append(GTK_BOX(vbox_tab_6), guthib);
   gtk_box_append(GTK_BOX(vbox_tab_6), yootoob);
   GtkWidget *loglabel =
-      gtk_label_new("This is where I put version history and memes\n\n4.1.0 "
-                    "\nnew UI and downloader thingy!");
+      gtk_label_new("This is where I put version history and memes\n\n" DEGRLI_VER_DESC);
   gtk_widget_set_halign(loglabel, GTK_ALIGN_START);
   gtk_widget_set_valign(loglabel, GTK_ALIGN_START);
   gtk_label_set_wrap(GTK_LABEL(loglabel), TRUE);
