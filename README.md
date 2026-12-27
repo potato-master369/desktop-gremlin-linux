@@ -23,6 +23,15 @@ For TLDR; it works best on wayland. Which is cool, cos no one writes cool stuff 
 
 See `OPTIONS.md`, for how to use the config.txt options.
 
+### Funny WIP bullshit
+
+Some features are a WIP right now, and will most likely never be realised
+
+* macOS support (hehehehee~)
+* ~~NetBSD support~~ (oh wow we actually did that one)
+* Multi-monitor
+* Get this packaged into some distro
+
 ## Dependencies
 
 * gtk4-layer-shell (`libgtk4-layer-shell`)
@@ -54,14 +63,17 @@ After that, open the `desktop-gremlin-linux Options` application and press "Save
 
 ### Compositor compatibility matrix
 
-| Compositor             | Status                | degrli version |
-| ---------------------- | --------------------- | -------------- |
-| KWin (wayland)         | Works                 | v4.0.0-beta0.4 |
-| GNOME (mutter)         | Works (except for keep-above | v4.0.0-beta0.4
-| XFCE (with compositing) | Works                | v4.0.0-beta0.4 |
-| LXDE                   | Doesn't work          | v4.0.0-beta0.4 |
+| Compositor                 | Status                | degrli version |
+| -------------------------- | --------------------- | -------------- |
+| KWin (wayland)             | Works                 | v4.0.0-beta0.4 |
+| GNOME (mutter)             | Works (except for keep-above | v4.0.0-beta0.4
+| XFCE (with compositing)    | Works                 | v4.0.0-beta0.4 |
+| LXDE                       | Doesn't work          | v4.0.0-beta0.4 |
+| Picom (i3/xsrc/NetBSD 11.1 | Works (idk)           | current (after v4.1.0) |
 
 This is not complete, and LXDE is without compositing cos im too dumb to get picom working in a VM.
+
+On X11 you have the unfortunate problem of having to click on the window to focus it but deal with it.
 
 ### Bug Reporting
 

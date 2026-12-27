@@ -1,6 +1,5 @@
 // main file for the thing
 
-#include <bits/types/locale_t.h>
 #include <stdio.h>
 #include <sys/types.h>
 static int requested_monitor = 0;
@@ -17,6 +16,10 @@ static int requested_monitor = 0;
 #include <stdint.h>
 #include <stdlib.h>
 #include <time.h>
+#include <math.h>
+#ifndef NetBSD
+#include <util.h>
+#endif
 // Degrli stuff
 #include "animation.h"
 #include "asset.h"
@@ -159,9 +162,28 @@ static void degrli_input_region_cleanup(void) {
 
 static int32_t ddsx, ddsy;
 static GtkWidget *target_w = NULL;
+// grab X focus
+//
+//   wm will steal our focus but ehh close enough
+static void grab_x_focus(void) {
+#ifndef DEGRLI_NO_X11
+  if (!GDK_IS_X11_DISPLAY(gdk_display_get_default()))
+    return;
+
+  GdkSurface *surface = gtk_native_get_surface(GTK_NATIVE(w));
+  if (!surface)
+    return;
+
+  Display *xd = gdk_x11_display_get_xdisplay(gdk_display_get_default());
+  XSetInputFocus(xd, gdk_x11_surface_get_xid(surface),
+                 RevertToPointerRoot, CurrentTime);
+  XFlush(xd);
+#endif
+}
 // Functions to move input region with drag
 static void on_drag_begin(GtkGestureDrag *gesture, double sxp, double syp,
                           gpointer user_data) {
+  grab_x_focus();
   GtkWidget *picked =
       gtk_widget_pick(GTK_WIDGET(fcontainer), sxp, syp, GTK_PICK_DEFAULT);
   if ((picked == foodsprite || gtk_widget_is_ancestor(picked, foodsprite)) &&
@@ -754,7 +776,62 @@ static void main_on_widget_realize(GtkWidget *w, gpointer user_data) {
   degrli_move_input_region(1, sprite_x, sprite_y, gtk_widget_get_width(sprite),
                            gtk_widget_get_height(sprite));
   gtk_fixed_move(GTK_FIXED(fcontainer), sprite, sprite_x, sprite_y);
+#ifndef DEGRLI_NO_X11
+  if (GDK_IS_X11_DISPLAY(gdk_display_get_default())) {
+    GtkNative *native = gtk_widget_get_native(w);
+    if (!native)
+      return;
+
+    GdkSurface *surface = gtk_native_get_surface(native);
+    if (!surface)
+      return;
+
+    Display *xd = gdk_x11_display_get_xdisplay(gdk_display_get_default());
+    Window xw = gdk_x11_surface_get_xid(surface);
+    int screen = DefaultScreen(xd);
+
+    XSetWindowAttributes attrs;
+    attrs.override_redirect = True;
+    XChangeWindowAttributes(xd, xw, CWOverrideRedirect, &attrs);
+
+    XMoveResizeWindow(xd, xw, 0, 0, DisplayWidth(xd, screen),
+                      DisplayHeight(xd, screen));
+    XFlush(xd);
+  }
+#endif
 }
+
+// GTK fixy fixy
+// XXX:
+//   so in the general sense, X11 does a lot of general fuckery,
+//   like:
+//     - trying to reparent us BACK to the WM (ew no) after realize
+//     - not respecting our very well applied WM EWMH
+//
+//   I haven't observed this behavior on x.org and only xsrc but like
+//   NetBSD folks why do this to me...
+//
+//   fuck xsrc
+//
+//   xx
+#ifndef DEGRLI_NO_X11
+static void x_main_on_widget_map(GtkWidget *w, gpointer user_data) {
+  (void)user_data; // mark unused
+  trace_log(TRACE,
+            " [  main  ] ENSURE IT STAYS RAISED FUCK XSRC FUCK FUCK FUCK\n");
+  GtkNative *native = gtk_widget_get_native(w);
+  if (!native)
+    return; // well safety first kids
+  GdkSurface *surface = gtk_native_get_surface(native);
+  if (!surface)
+    return;
+
+  Display *xd = gdk_x11_display_get_xdisplay(gdk_display_get_default());
+  Window xw = gdk_x11_surface_get_xid(surface);
+  XRaiseWindow(xd, xw);
+  XFlush(xd);
+}
+#endif
 // This function runs when program is started.
 static void activate(GtkApplication *app, gpointer user_data) {
   // Basic settings for the window
@@ -788,8 +865,6 @@ static void activate(GtkApplication *app, gpointer user_data) {
   gtk_widget_add_css_class(GTK_WIDGET(w), "window");
   g_object_unref(css);
 
-  gtk_window_present(GTK_WINDOW(w));
-
 #ifndef DEGRLI_NO_WAYLAND
   // Make it stay on top (Wayland)
   if (GDK_IS_WAYLAND_DISPLAY(gdk_display_get_default())) {
@@ -803,57 +878,93 @@ static void activate(GtkApplication *app, gpointer user_data) {
 #ifndef DEGRLI_NO_WAYLAND
   else
 #endif
-if (GDK_IS_X11_DISPLAY(gdk_display_get_default())) {
-    GtkNative *native = gtk_widget_get_native(GTK_WIDGET(w));
-    if (!native) {
-      trace_log(
-          WARN,
-          "Warning: Could not resolve native for Window. Skipping staying "
-          "on top.\n");
-      goto skiptop;
+    //  if (GDK_IS_X11_DISPLAY(gdk_display_get_default())) { // motherfucker aim
+    //  your /* right you missed this one
+    /*
+        GtkNative *native = gtk_widget_get_native(GTK_WIDGET(w));
+        if (!native) {
+          trace_log(
+              WARN,
+              "Warning: Could not resolve native for Window. Skipping staying "
+              "on top.\n");
+          goto skiptop;
+        }
+
+        GdkSurface *surface = gtk_native_get_surface(native);
+        if (!surface) {
+          trace_log(
+              WARN,
+              "Warning: Could not resolve surface for native. Skipping staying "
+              "on top.\n");
+          goto skiptop;
+        }
+
+        Display *xd = gdk_x11_display_get_xdisplay(gdk_display_get_default());
+        Window xw = gdk_x11_surface_get_xid(surface);
+
+        XEvent ev;
+        Atom wm_state = XInternAtom(xd, "_NET_WM_STATE", false);
+        Atom state_above = XInternAtom(xd, "_NET_WM_STATE_ABOVE", false);
+
+        memset(&ev, 0, sizeof(ev));
+        memset(&ev, 0, sizeof(ev));
+        ev.xclient.type = ClientMessage;
+        ev.xclient.serial = 0;
+        ev.xclient.send_event = true;
+        ev.xclient.display = xd;
+        ev.xclient.window = xw;
+        ev.xclient.message_type = wm_state;
+        ev.xclient.format = 32;
+
+        // Action payload data rules: 1 = Add property, 0 = Remove property
+        ev.xclient.data.l[0] = 1;
+        ev.xclient.data.l[1] = state_above;
+        ev.xclient.data.l[2] = 0;
+        ev.xclient.data.l[3] = 1; // Application source indication
+        ev.xclient.data.l[4] = 0;
+
+        trace_log(DEBUG, "send X command: _NET_WM_STATE_ABOVE\n");
+        XSendEvent(xd, DefaultRootWindow(xd), False,
+                   SubstructureNotifyMask | SubstructureRedirectMask, &ev);
+
+
+        XFlush(xd);
+      }
+      */
+    // XXX: test this for fixing shit? Should work on both NetBSD and GNU/Linux.
+    if (GDK_IS_X11_DISPLAY(gdk_display_get_default())) {
+      // try again for fucks sake
+      gtk_widget_realize(GTK_WIDGET(w));
+      GtkNative *native = gtk_widget_get_native(w);
+      if (!native)
+        return;
+
+      GdkSurface *surface = gtk_native_get_surface(native);
+      if (!surface)
+        return;
+
+      Display *xd = gdk_x11_display_get_xdisplay(gdk_display_get_default());
+      Window xw = gdk_x11_surface_get_xid(surface);
+      int screen = DefaultScreen(xd);
+
+      XSetWindowAttributes attrs;
+      attrs.override_redirect = True;
+      XChangeWindowAttributes(xd, xw, CWOverrideRedirect, &attrs);
+
+      XMoveResizeWindow(xd, xw, 0, 0, DisplayWidth(xd, screen),
+                        DisplayHeight(xd, screen));
+      XFlush(xd);
+      g_signal_connect(w, "map", G_CALLBACK(x_main_on_widget_map),
+                       NULL); // isnt that so much simpler
+                              // (please ignore 200 lines of
+                              // xclient fuckery thats commented
+                              // out above);
     }
-
-    GdkSurface *surface = gtk_native_get_surface(native);
-    if (!surface) {
-      trace_log(
-          WARN,
-          "Warning: Could not resolve surface for native. Skipping staying "
-          "on top.\n");
-      goto skiptop;
-    }
-
-    Display *xd = gdk_x11_display_get_xdisplay(gdk_display_get_default());
-    Window xw = gdk_x11_surface_get_xid(surface);
-
-    XEvent ev;
-    Atom wm_state = XInternAtom(xd, "_NET_WM_STATE", false);
-    Atom state_above = XInternAtom(xd, "_NET_WM_STATE_ABOVE", false);
-
-    memset(&ev, 0, sizeof(ev));
-    memset(&ev, 0, sizeof(ev));
-    ev.xclient.type = ClientMessage;
-    ev.xclient.serial = 0;
-    ev.xclient.send_event = true;
-    ev.xclient.display = xd;
-    ev.xclient.window = xw;
-    ev.xclient.message_type = wm_state;
-    ev.xclient.format = 32;
-
-    // Action payload data rules: 1 = Add property, 0 = Remove property
-    ev.xclient.data.l[0] = 1;
-    ev.xclient.data.l[1] = state_above;
-    ev.xclient.data.l[2] = 0;
-    ev.xclient.data.l[3] = 1; // Application source indication
-    ev.xclient.data.l[4] = 0;
-
-    XSendEvent(xd, DefaultRootWindow(xd), False,
-               SubstructureNotifyMask | SubstructureRedirectMask, &ev);
-
-    XFlush(xd);
-  }
-#endif 
+#endif
 skiptop:
-
+  // XXX: move present to back for layer shell crap to work (apparently)
+  gtk_window_present(GTK_WINDOW(w));
+  trace_log(TRACE, "im still alive!!!\n");
   // Fixed container - is ok because we arent using text
   fcontainer = gtk_fixed_new();
   gtk_window_set_child(w, fcontainer);
@@ -989,17 +1100,21 @@ int main(int argc, char **argv) {
       trace_set_loglevel(level);
     } else if (g_strcmp0(argv[i], "--help") == 0) {
       g_print(
-          "desktop-gremlin-linux v4.x\nCopyright (C) 2026 - potato-master369\n"
+          "desktop-gremlin-linux v4.x\nCopyright (C) 2026 - "
+          "potato-master369\n"
           "OPTIONS:\n"
-          "  --monitor n         Sets the monitor to use, to n, using GDK. By "
+          "  --monitor n         Sets the monitor to use, to n, using GDK. "
+          "By "
           "defualt uses whatever is your primary monitor. Trial and error I "
           "guess\n"
-          "  --char char         Overrides config.txt to use character char. \n"
+          "  --char char         Overrides config.txt to use character char. "
+          "\n"
           "  --loglevel n        Sets the log level to show all ABOVE n.\n"
           "                      TRACE = 0, DEBUG = 1, INFO = 2, WARN = 3, "
           "ERROR = 4,\n"
           "                      FATAL = 5.\n"
-          "E.g., --char Agnes will use Tachyon instead of whatever is in your "
+          "E.g., --char Agnes will use Tachyon instead of whatever is in "
+          "your "
           "config.\n");
       return 0;
     }

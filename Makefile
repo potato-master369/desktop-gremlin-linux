@@ -1,92 +1,124 @@
 # Makefile for desktop-gremlin-linux
 # Copyright (C) potato-master369 2026
 
-CC      ?= cc
-STRIP   ?= strip
-CFLAGS_BASE  = $(shell pkg-config --cflags gtk4) -I/usr/include/dbus-1.0 -I/usr/lib/dbus-1.0/include/ $(shell pkg-config --cflags gtk4-layer-shell-0)
-LDFLAGS = -Wl,--gc-sections
-# MC_EFLAGS = $( pkg-config --cflags-only-I gtk4 )
-LDLIBS  = $(shell pkg-config --libs gtk4) $(shell pkg-config --libs gtk4-layer-shell-0) -lm -lX11 -lXext -lXrender
-NCURSES = -lncursesw
+CC          ?= cc
+STRIP       ?= strip
+PKG_CONFIG  ?= pkg-config
+
+PREFIX      ?= /usr
+DATADIR     ?= $(PREFIX)/share/desktop-gremlin-linux
+DESKTOPDIR  ?= $(PREFIX)/share/applications
+
+X11BASE     ?= /usr/X11R7
+
+# Dependencies
+GTK_CFLAGS := $(shell $(PKG_CONFIG) --cflags gtk4 gio-2.0 dbus-1)
+GTK_LIBS   := $(shell $(PKG_CONFIG) --libs gtk4 gio-2.0 dbus-1)
+
+# Optional GTK4 Layer Shell
+WITH_LAYER_SHELL ?= auto
+
+ifeq ($(WITH_LAYER_SHELL),auto)
+WITH_LAYER_SHELL := $(shell $(PKG_CONFIG) --exists gtk4-layer-shell-0 && echo 1 || echo 0)
+endif
+
+ifeq ($(WITH_LAYER_SHELL),1)
+LAYER_CFLAGS := $(shell $(PKG_CONFIG) --cflags gtk4-layer-shell-0)
+LAYER_LIBS   := $(shell $(PKG_CONFIG) --libs gtk4-layer-shell-0)
+CPPFLAGS     += -DHAVE_GTK4_LAYER_SHELL
+else
+LAYER_CFLAGS :=
+LAYER_LIBS   :=
+endif
+
+CPPFLAGS += $(GTK_CFLAGS) $(LAYER_CFLAGS) -I$(X11BASE)/include
+
+CFLAGS ?= -O2
+CFLAGS += -std=c99 \
+          -DGLIB_VERSION_MIN_REQUIRED=GLIB_VERSION_2_56 \
+          -DGLIB_VERSION_MAX_ALLOWED=GLIB_VERSION_2_80
+
+LDFLAGS += -L$(X11BASE)/lib -Wl,-R$(X11BASE)/lib
+
+LDLIBS += $(GTK_LIBS) $(LAYER_LIBS) -lm -lX11 -lXext -lXrender
 
 TARGETS = degrli degrli_options degrli_installer degrli_options_pstub
+
 OBJ     = dynamic.o config.o sounds.o asset.o animation.o trace.o hotspot.o
 OPTOBJ  = options.o meme.o config_opt.o trace.o pkg.o
 INSTOBJ = installer.o installer_payload.o trace.o
-CFLAGS = $(CFLAGS_BASE) -Os -ffast-math -fomit-frame-pointer -march=native -fno-exceptions -fno-unroll-loops -std=c99 -DGLIB_VERSION_MIN_REQUIRED=GLIB_VERSION_2_56 -DGLIB_VERSION_MAX_ALLOWED=GLIB_VERSION_2_80
-PREFIX      ?= /usr/local
-DATADIR     ?= /usr/share/desktop-gremlin-linux
-DESKTOPDIR=$(PREFIX)/share/applications
 
-debug: CFLAGS=$(CFLAGS_BASE) -g -O0 -DDEBUG
+# Debug build
+debug: CFLAGS = -g -O0 -std=c99 -DDEBUG
 debug: clean $(TARGETS)
 
 # Default target
 all: $(TARGETS)
 
-# NEW WAYLAND CLIENT11111!!!
+# Main application
 degrli: $(OBJ)
-	$(CC) $(CFLAGS) -o $@ $(OBJ) $(LDLIBS) -lX11
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(OBJ) $(LDLIBS)
 	$(STRIP) $@
 
 dynamic.o: src/main.c src/defines.h
-	$(CC) $(CFLAGS) -c $< -o $@
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
 
 trace.o: src/trace.c src/trace.h
-	$(CC) $(CFLAGS) -c $< -o $@
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
 
 hotspot.o: src/hotspot.c src/hotspot.h
-	$(CC) $(CFLAGS) -c $< -o $@
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
 
 config.o: src/config.c src/config.h src/defines.h
-	$(CC) $(CFLAGS) -c $< -o $@
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
 
 sounds.o: src/sounds.c src/sounds.h src/defines.h
-	$(CC) $(CFLAGS) -c $< -o $@
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
 
 asset.o: src/asset.c src/asset.h src/defines.h
-	$(CC) $(CFLAGS) -c $< -o $@
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
 
 animation.o: src/animation.c src/animation.h src/defines.h
-	$(CC) $(CFLAGS) -c $< -o $@
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
 
-# Options program
+# Options application
 degrli_options: $(OPTOBJ)
-	$(CC) $(CFLAGS) -o $@ $(OPTOBJ) $(LDLIBS)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(OPTOBJ) $(LDLIBS)
 	$(STRIP) $@
 
 meme.o: src/options/meme.c src/options/meme.h src/defines.h
-	$(CC) $(CFLAGS) -c $< -o $@
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
 
 config_opt.o: src/options/config.c src/options/config.h src/defines.h
-	$(CC) $(CFLAGS) -c $< -o $@
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
 
 pkg.o: src/options/pkg.c
-	$(CC) $(CFLAGS) -c $< -o $@
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
 
 options.o: src/options/main.c src/defines.h
-	$(CC) $(CFLAGS) -c $< -o $@
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
 
-# installer
+# Installer
 degrli_installer: $(INSTOBJ)
-	$(CC) $(CFLAGS) -o $@ $(INSTOBJ) $(LDLIBS)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(INSTOBJ) $(LDLIBS)
 	$(STRIP) $@
 
 installer.o: src/installer/main.c src/defines.h
-	$(CC) $(CFLAGS) -c $< -o $@
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
 
 installer_payload.o: src/installer/payload.c src/installer/payload.h src/defines.h
-	$(CC) $(CFLAGS) -c $< -o $@
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
 
-# Options pkexexec stub
+# Options pkexec stub
 degrli_options_pstub: src/options_pstub/main.c src/defines.h
-	$(CC) $(CFLAGS) $< -o $@
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) $< -o $@
 	$(STRIP) $@
 
 # Clean
 clean:
 	rm -f $(OBJ) $(TARGETS) $(OPTOBJ) $(INSTOBJ)
 
+# Install
 install:
 	install -d $(DESTDIR)$(PREFIX)/bin
 	install -d $(DESTDIR)$(DATADIR)/Sounds
@@ -98,8 +130,7 @@ install:
 	install -m 755 degrli_options $(DESTDIR)$(PREFIX)/bin/degrli_options
 	install -m 755 degrli_options_pstub $(DESTDIR)$(PREFIX)/bin/degrli_options_pstub
 	cp -r tool/recipes/. $(DESTDIR)$(DATADIR)/dlpm/recipes
-	test -f $(DESTDIR)$(DATADIR)/dlpm/world || \
-		touch $(DESTDIR)$(DATADIR)/dlpm/world
+	test -f $(DESTDIR)$(DATADIR)/dlpm/world || touch $(DESTDIR)$(DATADIR)/dlpm/world
 	chmod 644 $(DESTDIR)$(DATADIR)/dlpm/world
 	cp -r ass/Sounds/* $(DESTDIR)$(DATADIR)/Sounds/
 	install -d $(DESTDIR)$(DESKTOPDIR)
@@ -116,12 +147,14 @@ install-conf:
 	install -d $(HOME)/.config/desktop-gremlin-linux
 	test -f $(HOME)/.config/desktop-gremlin-linux/config.txt || \
 		install -m 644 ass/config.txt $(HOME)/.config/desktop-gremlin-linux/config.txt
+
 make-meme:
 	glib-compile-resources src/options/app.gresource.xml --target=src/options/meme.c --generate-source
 	glib-compile-resources src/options/app.gresource.xml --target=src/options/meme.h --generate-header
+
 uninstall:
 	rm -f $(DESTDIR)$(PREFIX)/bin/degrli
 	rm -f $(DESTDIR)$(PREFIX)/bin/degrli_options
 	rm -rf $(DESTDIR)$(DATADIR)
 
-.PHONY: all debug clean install uninstall make-meme
+.PHONY: all debug clean install uninstall make-meme install-conf

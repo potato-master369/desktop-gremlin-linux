@@ -13,7 +13,7 @@
 #include <errno.h>
 #include <gio/gio.h>
 #include <gtk/gtk.h>
-#include <linux/limits.h>
+#include <limits.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -146,15 +146,16 @@ int pkg_populate_list(FILE *wrldf) {
   }
 
   while ((entry = readdir(pkgdir)) != NULL) {
-    if (entry->d_type == DT_DIR) {
-      struct stat buf;
-      char strbuf[PATH_MAX];
-      snprintf(strbuf, PATH_MAX, DEGRLI_PKG_PATH "/%s/metadata.ini",
-               entry->d_name);
-      if (stat(strbuf, &buf) == 0) {
-        pkg_list_append(entry->d_name, DEGRLI_PKG_N_INSTALLED);
-      }
-      // is not a package
+    struct stat st;
+    char path[PATH_MAX];
+
+    if (snprintf(path, sizeof(path), DEGRLI_PKG_PATH "/%s/metadata.ini",
+             entry->d_name) >= (int)sizeof(path)) {
+       continue;
+    }
+
+    if (stat(path, &st) == 0 && S_ISREG(st.st_mode)) {
+      pkg_list_append(entry->d_name, DEGRLI_PKG_N_INSTALLED);
     }
   }
 
