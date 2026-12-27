@@ -46,7 +46,7 @@ TARGETS = degrli degrli_options degrli_installer degrli_options_pstub
 
 OBJ     = dynamic.o config.o sounds.o asset.o animation.o trace.o hotspot.o
 OPTOBJ  = options.o meme.o config_opt.o trace.o pkg.o
-INSTOBJ = installer.o installer_payload.o trace.o
+INSTOBJ = installer.o installer_payload.o trace.o installer_new.o installer_banner.o
 
 # Debug build
 debug: CFLAGS = -g -O0 -std=c99 -DDEBUG
@@ -106,7 +106,13 @@ degrli_installer: $(INSTOBJ)
 installer.o: src/installer/main.c src/defines.h
 	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
 
+installer_new.o: src/installer/new-framework.c src/defines.h
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
+
 installer_payload.o: src/installer/payload.c src/installer/payload.h src/defines.h
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
+
+installer_banner.o: src/installer/banner.c
 	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
 
 # Options pkexec stub

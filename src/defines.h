@@ -38,7 +38,7 @@
 
 // Options stuff
 #define DEGRLI_VER_STRING "desktop-gremlin-linux by potato-master369\nVersion 4.2.0 (Who even uses NetBSD?)"
-#define DEGRLI_VER_DESC   "v4.2.0\n - Add NetBSD support\nsome bug fixes and proper X11 handling (plus layer-shell stuff)"
+#define DEGRLI_VER_DESC   "v4.2.0\n - Add NetBSD support\nsome bug fixes and proper X11 handling (plus layer-shell stuff)\n - NEW INSTALLER (that looks SO much better and is less slop)"
 // Path for DLPM world file
 #define DEGRLI_PKG_WORLD_PATH "/usr/share/desktop-gremlin-linux/dlpm/world"
 // Absolute oath to our pkexec stub

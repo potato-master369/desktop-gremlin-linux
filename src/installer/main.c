@@ -161,8 +161,7 @@ static void stage_1(gpointer user_data) {
       "headers and library\n - git\nEnsure that these are installed.");
   g_signal_connect(button, "clicked", G_CALLBACK(stage_2), NULL);
 }
-
-static void activate(GtkApplication *app, gpointer user_data) {
+void old_activate(GtkApplication *app, gpointer user_data) {
   window = gtk_application_window_new(app);
   gtk_window_set_title(GTK_WINDOW(window), "Desktop Gremlin Linux Installer");
   gtk_window_set_default_size(GTK_WINDOW(window), 400, 300);
@@ -190,14 +189,4 @@ static void activate(GtkApplication *app, gpointer user_data) {
   gtk_window_set_child(GTK_WINDOW(window), box);
   gtk_window_present(GTK_WINDOW(window));
   g_signal_connect(button, "clicked", G_CALLBACK(stage_1), NULL);
-}
-
-int main(void) {
-  GtkApplication *app =
-      gtk_application_new("io.github.potato-master369.degrli-installer",
-                          G_APPLICATION_DEFAULT_FLAGS);
-  g_signal_connect(app, "activate", G_CALLBACK(activate), NULL);
-  int status = g_application_run(G_APPLICATION(app), 0, NULL);
-  g_object_unref(app);
-  return status;
 }
