@@ -409,7 +409,7 @@ static void activate(GtkApplication *app, gpointer user_data) {
   add_setting_row(
       GTK_GRID(g_tab_1), 5, "Use WPF Player", w_use_wpfplayer,
       "Switch between WPF and SoundPlayer. Some systems cannot use WPF "
-      "Players, unless manually enabled. (Windows-only, linux use miniaudio.h");
+      "Players, unless manually enabled. (Windows-only, linux uses miniaudio.h)");
   a_volume_level = gtk_adjustment_new(0.5, 0.00, 1.00, 0.05, 1.00, 0);
   GtkWidget *volume_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
   GtkWidget *volume_scale =

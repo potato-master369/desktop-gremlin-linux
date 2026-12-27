@@ -17,7 +17,7 @@ static int requested_monitor = 0;
 #include <stdlib.h>
 #include <time.h>
 #include <math.h>
-#ifndef NetBSD
+#ifdef NetBSD
 #include <util.h>
 #endif
 // Degrli stuff
@@ -935,7 +935,7 @@ static void activate(GtkApplication *app, gpointer user_data) {
     if (GDK_IS_X11_DISPLAY(gdk_display_get_default())) {
       // try again for fucks sake
       gtk_widget_realize(GTK_WIDGET(w));
-      GtkNative *native = gtk_widget_get_native(w);
+      GtkNative *native = gtk_widget_get_native(GTK_WIDGET(w));
       if (!native)
         return;
 
