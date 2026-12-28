@@ -4,7 +4,8 @@ degrli_options
 degrli_installer
 degrli
 degrli_options_pstub
-
+degrli.core
+test
 .vscode/
 .tar.gz
 *.swap

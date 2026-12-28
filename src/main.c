@@ -17,7 +17,7 @@ static int requested_monitor = 0;
 #include <stdlib.h>
 #include <time.h>
 #include <math.h>
-#ifdef NetBSD
+#ifdef __NetBSD__
 #include <util.h>
 #endif
 // Degrli stuff
