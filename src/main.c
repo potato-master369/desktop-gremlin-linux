@@ -1,5 +1,6 @@
 // main file for the thing
 
+#include "netbsd.h"
 #include <stdio.h>
 #include <sys/types.h>
 static int requested_monitor = 0;
@@ -17,9 +18,6 @@ static int requested_monitor = 0;
 #include <stdlib.h>
 #include <time.h>
 #include <math.h>
-#ifdef __NetBSD__
-#include <util.h>
-#endif
 // Degrli stuff
 #include "animation.h"
 #include "asset.h"

@@ -1,3 +1,4 @@
+#include "netbsd.h"
 #include "asset.h"
 #include "config.h"
 #include "defines.h"

@@ -3,13 +3,14 @@
 
 // run me as root!
 #define _POSIX_C_SOURCE 200809L
-#include "../defines.h"
+#define _XOPEN_SOURCE 700
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include "../defines.h"
 
 #define FALSE 0
 #define TRUE 1

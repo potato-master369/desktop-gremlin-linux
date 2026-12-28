@@ -1,3 +1,4 @@
+#include "netbsd.h"
 // hotspost.c
 //   controls hotspots.
 //   I put it in a separate file because we are genuinely

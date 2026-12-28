@@ -77,12 +77,14 @@ void set_cvr(char *s) {
 int cd_src(void) {
   char checkout_cmd[512];
   const char *src_dir = "/tmp/degrli-src";
-
+  if (_checkout_ver__ != NULL && strcmp(_checkout_ver__, "fuckyou") == 0)
+	  goto nocheckout;
   trace_log(INFO, "checking out version \"%s\"\n", _checkout_ver__ == NULL ? DEGRLI_CHECKOUT_VERSION : _checkout_ver__);
   snprintf(checkout_cmd, sizeof(checkout_cmd),
            "git checkout %s >/dev/null 2>&1",
            _checkout_ver__ == NULL ? DEGRLI_CHECKOUT_VERSION : _checkout_ver__);
-  
+nocheckout:
+  ;
   int result = chdir(src_dir);
   if (result != 0) {
     return result;
@@ -92,6 +94,9 @@ int cd_src(void) {
 
 int build_src(void) {
   int result;
+  result = system("sh /tmp/degrli-src/configure");
+  if (result != 0)
+	  return result;
   result = system("make all");
   result = system("make install-conf"); // Update: install config to user-only: This allows us to be able to install config for the current-user: prevent issue with config not found segfaults.
   return result;

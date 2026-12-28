@@ -1,0 +1,114 @@
+#!/bin/sh
+set -eu
+
+die() { echo "configure: error: $*" >&2; exit 1; }
+
+usage() {
+	cat <<EOF
+USAGE: ./configure [options] [VAR=value]...
+
+  --prefix=DIR            install prefix [/usr]
+  --datadir=DIR           data directory [PREFIX/share/desktop-gremlin-linux]
+  --desktopdir=DIR        .desktop directory [PREFIX/share/applications]
+  --x11base=DIR           X11 installation [/usr/X11R7 if it exists]
+  --with-layer-shell      require gtk4-layer-shell
+  --without-layer-shell   disable gtk4-layer-shell
+  --enable-debug          build with -g -O0 -DDEBUG, without stripping
+
+Variables: CC CFLAGS CPPFLAGS LDFLAGS STRIP PKG_CONFIG
+EOF
+}
+
+: "${CC:=cc}" "${STRIP:=strip}" "${PKG_CONFIG:=pkg-config}"
+: "${PREFIX:=/usr}" "${DATADIR:=}" "${DESKTOPDIR:=}" "${X11BASE:=}"
+: "${CPPFLAGS:=}" "${LDFLAGS:=}" "${WITH_LAYER_SHELL:=auto}"
+CFLAGS=${CFLAGS-}
+debug=no
+
+for arg in "$@"; do
+	case $arg in
+	--prefix=*)     PREFIX=${arg#*=} ;;
+	--datadir=*)    DATADIR=${arg#*=} ;;
+	--desktopdir=*) DESKTOPDIR=${arg#*=} ;;
+	--x11base=*)    X11BASE=${arg#*=} ;;
+	--with-layer-shell)    WITH_LAYER_SHELL=1 ;;
+	--without-layer-shell) WITH_LAYER_SHELL=0 ;;
+	--enable-debug) debug=yes ;;
+	CC=*)         CC=${arg#*=} ;;
+	CFLAGS=*)     CFLAGS=${arg#*=} ;;
+	CPPFLAGS=*)   CPPFLAGS=${arg#*=} ;;
+	LDFLAGS=*)    LDFLAGS=${arg#*=} ;;
+	STRIP=*)      STRIP=${arg#*=} ;;
+	PKG_CONFIG=*) PKG_CONFIG=${arg#*=} ;;
+	-h|--help)    usage; exit 0 ;;
+	*) die "unknown option: $arg" ;;
+	esac
+done
+
+srcdir=$(dirname "$0")
+[ -f "$srcdir/Makefile.in" ] || die "Makefile.in not found"
+[ -f src/main.c ] || die "run from the top of the source tree"
+
+command -v ${CC%% *} >/dev/null 2>&1 || die "compiler not found: $CC"
+command -v ${PKG_CONFIG%% *} >/dev/null 2>&1 || die "not found: $PKG_CONFIG"
+
+deps="gtk4 gio-2.0 dbus-1"
+for d in $deps; do
+	$PKG_CONFIG --exists "$d" || die "missing dependency: $d"
+done
+
+case $WITH_LAYER_SHELL in
+auto)
+	if $PKG_CONFIG --exists gtk4-layer-shell-0; then
+		WITH_LAYER_SHELL=1
+	else
+		WITH_LAYER_SHELL=0
+	fi ;;
+0) ;;
+1) $PKG_CONFIG --exists gtk4-layer-shell-0 || die "gtk4-layer-shell-0 not found" ;;
+*) die "WITH_LAYER_SHELL must be auto, 0 or 1" ;;
+esac
+
+defs=
+if [ "$WITH_LAYER_SHELL" = 1 ]; then
+	deps="$deps gtk4-layer-shell-0"
+	defs=-DHAVE_GTK4_LAYER_SHELL
+fi
+
+DEP_CPPFLAGS="$defs $($PKG_CONFIG --cflags $deps)"
+DEP_LIBS=$($PKG_CONFIG --libs $deps)
+
+if [ -z "$X11BASE" ] && [ -d /usr/X11R7 ]; then
+	X11BASE=/usr/X11R7
+fi
+X11_LDFLAGS=
+if [ -n "$X11BASE" ]; then
+	DEP_CPPFLAGS="$DEP_CPPFLAGS -I$X11BASE/include"
+	X11_LDFLAGS="-L$X11BASE/lib -Wl,-R$X11BASE/lib"
+fi
+
+if [ "$debug" = yes ]; then
+	CFLAGS="${CFLAGS:--g -O0} -DDEBUG"
+	STRIP=true
+fi
+: "${CFLAGS:=-O2 -pipe}"
+: "${DATADIR:=$PREFIX/share/desktop-gremlin-linux}"
+: "${DESKTOPDIR:=$PREFIX/share/applications}"
+
+esc() { printf '%s' "$1" | tr '\n' ' ' | sed 's/[\\&|]/\\&/g'; }
+
+script=
+for v in CC CFLAGS CPPFLAGS LDFLAGS STRIP PREFIX DATADIR DESKTOPDIR \
+         DEP_CPPFLAGS DEP_LIBS X11_LDFLAGS; do
+	eval "val=\$$v"
+	script="${script}s|@$v@|$(esc "$val")|g
+"
+done
+
+sed "$script" "$srcdir/Makefile.in" > Makefile.tmp
+mv Makefile.tmp Makefile
+
+echo "prefix:       $PREFIX"
+echo "layer shell:  $WITH_LAYER_SHELL"
+echo "debug:        $debug"
+echo "The generation process has been completed. Please continue with the build process."

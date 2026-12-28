@@ -1,3 +1,4 @@
+#include "netbsd.h"
 // config.c: stuff to deal with the Desktop_Gremlin CONFIG.TXT format
 // Ensures full compat with Desktop_Gremlin.
 #include "config.h"

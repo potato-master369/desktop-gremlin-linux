@@ -1,3 +1,4 @@
+#include "netbsd.h"
 #define MINIAUDIO_IMPLEMENTATION
 #include "miniaudio.h"
 
