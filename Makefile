@@ -2,7 +2,7 @@
 # Generated from Makefile.in by ./configure
 .POSIX:
 
-CC         = gcc
+CC         = cc
 CFLAGS     = -O2 -pipe
 CPPFLAGS   = 
 LDFLAGS    = 

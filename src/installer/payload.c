@@ -75,7 +75,7 @@ void set_cvr(char *s) {
 }
 
 int cd_src(void) {
-  char checkout_cmd[512];
+  char checkout_cmd[512] = ":";
   const char *src_dir = "/tmp/degrli-src";
   if (_checkout_ver__ != NULL && strcmp(_checkout_ver__, "fuckyou") == 0)
 	  goto nocheckout;
@@ -94,7 +94,7 @@ nocheckout:
 
 int build_src(void) {
   int result;
-  result = system("sh /tmp/degrli-src/configure");
+  result = system("./configure");
   if (result != 0)
 	  return result;
   result = system("make all");
