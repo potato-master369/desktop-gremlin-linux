@@ -4,7 +4,6 @@
 #include <stdio.h>
 #include <sys/types.h>
 static int requested_monitor = 0;
-#include <cairo.h>
 #ifndef DEGRLI_NO_WAYLAND
 #include <gdk/wayland/gdkwayland.h>
 #endif
@@ -876,60 +875,8 @@ static void activate(GtkApplication *app, gpointer user_data) {
 #ifndef DEGRLI_NO_WAYLAND
   else
 #endif
-    //  if (GDK_IS_X11_DISPLAY(gdk_display_get_default())) { // motherfucker aim
-    //  your /* right you missed this one
-    /*
-        GtkNative *native = gtk_widget_get_native(GTK_WIDGET(w));
-        if (!native) {
-          trace_log(
-              WARN,
-              "Warning: Could not resolve native for Window. Skipping staying "
-              "on top.\n");
-          goto skiptop;
-        }
-
-        GdkSurface *surface = gtk_native_get_surface(native);
-        if (!surface) {
-          trace_log(
-              WARN,
-              "Warning: Could not resolve surface for native. Skipping staying "
-              "on top.\n");
-          goto skiptop;
-        }
-
-        Display *xd = gdk_x11_display_get_xdisplay(gdk_display_get_default());
-        Window xw = gdk_x11_surface_get_xid(surface);
-
-        XEvent ev;
-        Atom wm_state = XInternAtom(xd, "_NET_WM_STATE", false);
-        Atom state_above = XInternAtom(xd, "_NET_WM_STATE_ABOVE", false);
-
-        memset(&ev, 0, sizeof(ev));
-        memset(&ev, 0, sizeof(ev));
-        ev.xclient.type = ClientMessage;
-        ev.xclient.serial = 0;
-        ev.xclient.send_event = true;
-        ev.xclient.display = xd;
-        ev.xclient.window = xw;
-        ev.xclient.message_type = wm_state;
-        ev.xclient.format = 32;
-
-        // Action payload data rules: 1 = Add property, 0 = Remove property
-        ev.xclient.data.l[0] = 1;
-        ev.xclient.data.l[1] = state_above;
-        ev.xclient.data.l[2] = 0;
-        ev.xclient.data.l[3] = 1; // Application source indication
-        ev.xclient.data.l[4] = 0;
-
-        trace_log(DEBUG, "send X command: _NET_WM_STATE_ABOVE\n");
-        XSendEvent(xd, DefaultRootWindow(xd), False,
-                   SubstructureNotifyMask | SubstructureRedirectMask, &ev);
-
-
-        XFlush(xd);
-      }
-      */
     // XXX: test this for fixing shit? Should work on both NetBSD and GNU/Linux.
+    // Seems to work well enough.
     if (GDK_IS_X11_DISPLAY(gdk_display_get_default())) {
       // try again for fucks sake
       gtk_widget_realize(GTK_WIDGET(w));

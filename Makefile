@@ -13,10 +13,10 @@ DATADIR    = /usr/share/desktop-gremlin-linux
 DESKTOPDIR = /usr/share/applications
 
 STD_CFLAGS   = -std=c99 -DGLIB_VERSION_MIN_REQUIRED=GLIB_VERSION_2_56 -DGLIB_VERSION_MAX_ALLOWED=GLIB_VERSION_2_80
-ALL_CPPFLAGS = -DHAVE_GTK4_LAYER_SHELL -I/usr/pkg/include/dbus-1.0 -I/usr/pkg/lib/dbus-1.0/include -I/usr/pkg/include/gtk4-layer-shell -I/usr/pkg/include/gtk-4.0 -I/usr/pkg/include/pango-1.0 -I/usr/pkg/include/fribidi -I/usr/pkg/include -I/usr/pkg/include/harfbuzz -I/usr/pkg/include/gdk-pixbuf-2.0 -I/usr/pkg/include/cairo -I/usr/pkg/include/freetype2 -I/usr/pkg/include/libpng16 -I/usr/X11R7/include -D_REENTRANT -I/usr/X11R7/include/pixman-1 -I/usr/pkg/include/graphene-1.0 -I/usr/pkg/lib/graphene-1.0/include -mfpmath=sse -msse -msse2 -pthread -I/usr/pkg/include/glib-2.0 -I/usr/pkg/lib/glib-2.0/include -I/usr/X11R7/include $(CPPFLAGS)
+ALL_CPPFLAGS = -DHAVE_GTK4_LAYER_SHELL -I/usr/include/dbus-1.0 -I/usr/lib64/dbus-1.0/include -I/usr/include/elogind -I/usr/include/gtk4-layer-shell -I/usr/include/gtk-4.0 -I/usr/include/pango-1.0 -I/usr/include/fribidi -I/usr/include/harfbuzz -I/usr/include/gdk-pixbuf-2.0 -I/usr/include/webp -I/usr/include/cairo -I/usr/include/libpng16 -I/usr/include/freetype2 -I/usr/include/pixman-1 -I/usr/include/graphene-1.0 -I/usr/lib64/graphene-1.0/include -mfpmath=sse -msse -msse2 -pthread -I/usr/include/glib-2.0 -I/usr/lib64/glib-2.0/include -I/usr/include/libmount -I/usr/include/blkid -I/usr/lib64/libffi/include $(CPPFLAGS)
 ALL_CFLAGS   = $(CFLAGS) $(STD_CFLAGS)
-ALL_LDFLAGS  = -L/usr/X11R7/lib -Wl,-R/usr/X11R7/lib $(LDFLAGS)
-LIBS         = -L/usr/pkg/lib -ldbus-1 -lgtk4-layer-shell -lgtk-4 -lpangocairo-1.0 -lpango-1.0 -lharfbuzz -lgdk_pixbuf-2.0 -lcairo-gobject -lcairo -lgraphene-1.0 -lgio-2.0 -lgobject-2.0 -Wl,-R/usr/pkg/lib -lglib-2.0 -lintl -lm -lX11 -lXext -lXrender
+ALL_LDFLAGS  =  $(LDFLAGS)
+LIBS         = -ldbus-1 -lgtk4-layer-shell -lgtk-4 -lpangocairo-1.0 -lpango-1.0 -lharfbuzz -lgdk_pixbuf-2.0 -lcairo-gobject -lcairo -lvulkan -lgraphene-1.0 -lgio-2.0 -lgobject-2.0 -lglib-2.0 -lm -lX11 -lXext -lXrender
 
 COMPILE = $(CC) $(ALL_CPPFLAGS) $(ALL_CFLAGS) -c
 LINK    = $(CC) $(ALL_CFLAGS) $(ALL_LDFLAGS)
